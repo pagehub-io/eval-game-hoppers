@@ -1,0 +1,22 @@
+{
+  "name": "eval-game-hoppers",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Single-tap hopper web game (kangaroo) — pure frontend, port 8005",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "serve": "vite preview --host 0.0.0.0 --port 8005",
+    "start": "vite --host 0.0.0.0 --port 8005",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.5",
+    "vite": "^5.2.11",
+    "vitest": "^1.6.0",
+    "jsdom": "^24.0.0"
+  }
+}
