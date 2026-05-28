@@ -1,0 +1,20 @@
+{
+  "name": "eval-game-hoppers",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Single-tap outback hopper web game (kangaroo). Pure frontend, no backend.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "serve": "node serve.mjs",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.10",
+    "vitest": "^2.1.4"
+  }
+}
