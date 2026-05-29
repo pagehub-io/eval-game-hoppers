@@ -1,0 +1,345 @@
+/* Outback Hop — mobile-first single-tap kangaroo runner.
+   Layout goal: the playfield owns the screen. A flex column fills 100dvh:
+   HUD (top) · game-root (flex:1, fills >=80% of the viewport while playing) ·
+   bottom slot (banner while playing / interstitial+card on game-over). */
+
+:root {
+  --sky: #f4c789;
+  --bank: #d9b27a;
+  --bank-2: #cda165;
+  --grass: #8fae5b;
+  --grass-2: #7f9e4d;
+  --road: #6b5e54;
+  --road-2: #5d5149;
+  --river: #b98f5e; /* drying riverbed — cracked tan, not Frogger blue */
+  --river-2: #a87d4d;
+  --ink: #2c1c10;
+  --cream: #fff6e8;
+  --accent: #c2693b;
+  --accent-2: #e08a4f;
+}
+
+.hud {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: linear-gradient(180deg, #3a2615, #2a1d12);
+  color: var(--cream);
+  border-bottom: 2px solid rgba(0, 0, 0, 0.3);
+}
+.hud-score {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+.hud-label {
+  font-size: 11px;
+  letter-spacing: 2px;
+  opacity: 0.7;
+}
+.score-value {
+  font-size: 40px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+.hud-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hud-best {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--accent-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ── Buttons: every interactive control is a >=44px tap target ───────────── */
+.btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  background: #4a382a;
+  color: var(--cream);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:active {
+  transform: translateY(1px);
+}
+.btn-primary {
+  background: linear-gradient(180deg, var(--accent-2), var(--accent));
+  color: #fff;
+}
+.share-btn {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* ── Playfield ───────────────────────────────────────────────────────────── */
+.game-root {
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  background: var(--sky);
+  cursor: pointer;
+}
+.playfield {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+.lane {
+  flex: 1 1 0;
+  position: relative;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+.lane-bank {
+  background: repeating-linear-gradient(90deg, var(--bank), var(--bank) 22px, var(--bank-2) 22px, var(--bank-2) 44px);
+}
+.lane-grass {
+  background: repeating-linear-gradient(90deg, var(--grass), var(--grass) 16px, var(--grass-2) 16px, var(--grass-2) 32px);
+}
+.lane-road {
+  background: var(--road);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0 2px, transparent 2px),
+    linear-gradient(0deg, rgba(0, 0, 0, 0.18) 0 2px, transparent 2px);
+}
+.lane-road::before {
+  /* dashed centre line */
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 3px;
+  transform: translateY(-50%);
+  background: repeating-linear-gradient(90deg, #e7d9a0 0 18px, transparent 18px 36px);
+  opacity: 0.7;
+}
+.lane-riverbed {
+  background: var(--river);
+  background-image: linear-gradient(135deg, rgba(0, 0, 0, 0.08) 25%, transparent 25%),
+    linear-gradient(225deg, rgba(0, 0, 0, 0.08) 25%, transparent 25%);
+  background-size: 26px 26px;
+}
+.lane.is-current {
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25);
+}
+
+/* ── Obstacles ───────────────────────────────────────────────────────────── */
+.obs {
+  position: absolute;
+  top: 50%;
+  font-size: clamp(20px, 7vw, 30px);
+  line-height: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3));
+}
+.obs.face-left {
+  transform: translate(-50%, -50%) scaleX(-1);
+}
+.obs.face-right {
+  transform: translate(-50%, -50%) scaleX(1);
+}
+
+/* ── Player ──────────────────────────────────────────────────────────────── */
+.player {
+  position: absolute;
+  bottom: calc((var(--behind) + 0.5) / var(--total) * 100%);
+  font-size: clamp(24px, 9vw, 38px);
+  line-height: 1;
+  transform: translate(-50%, 50%);
+  pointer-events: none;
+  user-select: none;
+  z-index: 5;
+  filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.35));
+  transition: left 90ms ease-out, bottom 120ms ease-out;
+}
+.state-game-over .player {
+  filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.35)) grayscale(0.5);
+  opacity: 0.85;
+}
+
+/* ── Bottom slot: banner ad while playing ────────────────────────────────── */
+.footer {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  background: #2a1d12;
+}
+.ad-banner {
+  width: 320px;
+  max-width: 100%;
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: #cdbfa8;
+  background: repeating-linear-gradient(45deg, #463422, #463422 8px, #3c2c1c 8px, #3c2c1c 16px);
+  border: 1px dashed #6b5638;
+  border-radius: 6px;
+}
+.privacy-link {
+  font-size: 11px;
+  color: #b39c7d;
+  text-decoration: underline;
+}
+
+/* ── Bottom slot: game-over / shared panels ──────────────────────────────── */
+.panel {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(180deg, #3a2615, #241710);
+  color: var(--cream);
+  text-align: center;
+  max-height: calc(100dvh - 64px);
+  overflow: hidden;
+}
+.death-cause {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--accent-2);
+}
+.ad-interstitial {
+  position: relative;
+  width: 300px;
+  max-width: 100%;
+  height: 250px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: repeating-linear-gradient(45deg, #463422, #463422 10px, #3c2c1c 10px, #3c2c1c 20px);
+  border: 1px dashed #6b5638;
+  border-radius: 8px;
+  color: #cdbfa8;
+  font-size: 14px;
+  letter-spacing: 1px;
+  text-align: center;
+}
+.ad-interstitial[hidden] {
+  display: none;
+}
+.ad-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  height: 44px;
+  padding: 0 14px;
+  font-size: 14px;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+.ad-label {
+  margin-top: 8px;
+  opacity: 0.85;
+}
+.score-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.final-score {
+  font-size: 18px;
+}
+.final-score strong {
+  font-size: 24px;
+  color: var(--accent-2);
+}
+.score-delta {
+  font-size: 14px;
+  opacity: 0.9;
+}
+.best-line {
+  font-size: 13px;
+  opacity: 0.75;
+}
+.panel-buttons {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.restart-hint {
+  font-size: 13px;
+  opacity: 0.8;
+}
+.restart-hint[hidden] {
+  display: none;
+}
+
+/* ── Shared-score landing ────────────────────────────────────────────────── */
+.panel-shared {
+  gap: 12px;
+  padding-top: 24px;
+}
+.shared-eyebrow {
+  font-size: 12px;
+  letter-spacing: 3px;
+  color: var(--accent-2);
+}
+.shared-banner {
+  font-size: 22px;
+  font-weight: 800;
+  max-width: 320px;
+}
+
+/* ── Creator panel (only with ?creator=1) ────────────────────────────────── */
+.difficulty-visible {
+  font-size: 12px;
+  opacity: 0.8;
+  padding: 4px 8px;
+}
+.creator-panel {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 16px;
+  background: #1c130b;
+  color: var(--cream);
+}
+.creator-title {
+  font-size: 12px;
+  letter-spacing: 2px;
+  opacity: 0.7;
+}
+.creator-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+.creator-row input {
+  flex: 1;
+}

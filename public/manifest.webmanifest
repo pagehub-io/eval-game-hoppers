@@ -1,0 +1,19 @@
+{
+  "name": "Outback Hop",
+  "short_name": "Outback Hop",
+  "description": "A single-tap kangaroo hopper. Cross the outback — bank, grass, road, dry riverbed — one hop per tap.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2a1d12",
+  "theme_color": "#c2693b",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
