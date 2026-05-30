@@ -1,0 +1,11 @@
+# Runs Outback Hop on :8005. Ports 8003/8004 are reserved for the chess eval.
+services:
+  eval-game-hoppers:
+    build: .
+    container_name: eval-game-hoppers
+    ports:
+      - "8005:8005"
+    # host.docker.internal lets the grader's pagehub-browser reach the app.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped

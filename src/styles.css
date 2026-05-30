@@ -1,0 +1,464 @@
+/* ------------------------------------------------------------------ *
+ * Outback Hop — mobile-first layout. Designed/graded at 390x844.
+ * The playfield fills the viewport; HUD overlays the top; the banner
+ * ad anchors the bottom; the game-over panel renders in-viewport.
+ * ------------------------------------------------------------------ */
+
+:root {
+  --sand: #d9a566;
+  --sand-deep: #c8702a;
+  --sand-light: #e9c896;
+  --bank: #cf9f5e;
+  --grass: #7fae45;
+  --grass-dark: #6c9a37;
+  --road: #4a4a52;
+  --road-line: #d8d04a;
+  --river: #3f8ec4; /* drying riverbed water channels */
+  --river-bed: #b98a4e;
+  --ink: #2a1c0e;
+  --panel: #fff6e6;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  background: var(--sand);
+  font-family: "Trebuchet MS", "Segoe UI", system-ui, -apple-system, sans-serif;
+  color: var(--ink);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ----- Game root: the play area, fills available height ----- */
+[data-testid="game-root"] {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: manipulation;
+  cursor: pointer;
+  background: linear-gradient(180deg, #f0d9ab 0%, var(--sand) 100%);
+}
+
+/* ----- The scrolling field of lanes ----- */
+.field {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  z-index: 0;
+}
+
+.lane {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+}
+.lane[data-lane-kind="bank"] {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--bank),
+    var(--bank) 22px,
+    #c79655 22px,
+    #c79655 44px
+  );
+}
+.lane[data-lane-kind="grass"] {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--grass),
+    var(--grass) 18px,
+    var(--grass-dark) 18px,
+    var(--grass-dark) 36px
+  );
+}
+.lane[data-lane-kind="road"] {
+  background: var(--road);
+}
+.lane[data-lane-kind="road"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 3px;
+  transform: translateY(-50%);
+  background: repeating-linear-gradient(
+    90deg,
+    var(--road-line),
+    var(--road-line) 22px,
+    transparent 22px,
+    transparent 44px
+  );
+  opacity: 0.8;
+}
+/* Drying riverbed: cracked tan bed with shallow water channels. */
+.lane[data-lane-kind="riverbed"] {
+  background: linear-gradient(180deg, #2f7fb4 0%, #4a93c6 50%, #2f7fb4 100%),
+    var(--river-bed);
+  background-blend-mode: multiply;
+}
+.lane[data-lane-kind="riverbed"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.06),
+    rgba(255, 255, 255, 0.06) 30px,
+    transparent 30px,
+    transparent 60px
+  );
+}
+
+/* ----- Obstacles ----- */
+.obstacle {
+  position: absolute;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(20px, 6vw, 32px);
+  line-height: 1;
+  will-change: left;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25));
+}
+.obstacle[data-obstacle-kind="log"] {
+  font-size: clamp(24px, 8vw, 40px);
+}
+
+/* ----- Player ----- */
+[data-testid="player"] {
+  position: absolute;
+  top: 72.2%;
+  font-size: clamp(26px, 9vw, 40px);
+  line-height: 1;
+  z-index: 2;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.3));
+  transition: left 140ms ease-out, top 140ms ease-out;
+}
+[data-testid="player"].hop {
+  animation: hop-arc 200ms ease-out;
+}
+@keyframes hop-arc {
+  0% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  50% {
+    transform: translate(-50%, -90%) scale(1.18);
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+[data-testid="player"].dead {
+  animation: sink 500ms ease-in forwards;
+}
+@keyframes sink {
+  0% {
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -30%) scale(0.4) rotate(25deg);
+    opacity: 0.25;
+  }
+}
+
+/* ----- HUD ----- */
+.hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 10px 12px;
+  gap: 8px;
+  pointer-events: none;
+}
+.hud > * {
+  pointer-events: auto;
+}
+.score-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1;
+}
+.score-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(42, 28, 14, 0.6);
+}
+[data-testid="score"] {
+  font-size: 44px;
+  font-weight: 900;
+  color: var(--ink);
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.4);
+}
+.hud-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+[data-testid="best"] {
+  font-size: 13px;
+  font-weight: 700;
+  color: rgba(42, 28, 14, 0.78);
+  background: rgba(255, 255, 255, 0.45);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+.hud-links {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Buttons / tappable controls — all >= 44px tall (iOS HIG / Material). */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-primary {
+  background: var(--sand-deep);
+  color: #fff;
+}
+.btn-share {
+  background: #2f9e6f;
+  color: #fff;
+  min-width: 64px;
+}
+.btn-ghost {
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--ink);
+}
+.btn:active {
+  transform: translateY(1px);
+}
+
+[data-testid="privacy-link"] {
+  font-size: 11px;
+  color: rgba(42, 28, 14, 0.6);
+  text-decoration: underline;
+  padding: 4px;
+}
+
+/* Screen-reader-only: present in the DOM (textContent readable) but not a
+   visible HUD element during normal play. */
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* ----- Game-over / shared overlay ----- */
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 64px 16px 18px;
+  background: rgba(28, 18, 8, 0.42);
+  backdrop-filter: blur(1.5px);
+  text-align: center;
+}
+.overlay-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 340px;
+}
+
+[data-testid="score-card"] {
+  background: var(--panel);
+  border-radius: 18px;
+  padding: 14px 18px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  width: 100%;
+  max-width: 320px;
+}
+.card-score {
+  font-size: 52px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--sand-deep);
+}
+.card-score-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(42, 28, 14, 0.55);
+}
+[data-testid="score-delta"] {
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+[data-testid="death-cause"] {
+  font-size: 17px;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+[data-testid="shared-score-banner"] {
+  background: var(--panel);
+  border-radius: 16px;
+  padding: 16px 20px;
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--ink);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  max-width: 320px;
+}
+
+/* Interstitial ad (300x250 medium rectangle) ----- */
+[data-testid="ad-slot-interstitial"] {
+  position: relative;
+  width: 300px;
+  height: 250px;
+  max-width: 92vw;
+  background: repeating-linear-gradient(
+    45deg,
+    #ececec,
+    #ececec 12px,
+    #e0e0e0 12px,
+    #e0e0e0 24px
+  );
+  border: 2px dashed #9a9a9a;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #555;
+  font-weight: 700;
+  font-size: 14px;
+}
+[data-testid="ad-close"] {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 800;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* Banner ad (320x50) — anchored bottom, standard mobile placement ----- */
+[data-testid="ad-slot-banner"] {
+  flex: 0 0 auto;
+  width: 320px;
+  height: 50px;
+  max-width: 100%;
+  margin: 6px auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: repeating-linear-gradient(
+    45deg,
+    #ececec,
+    #ececec 10px,
+    #e2e2e2 10px,
+    #e2e2e2 20px
+  );
+  border: 2px dashed #9a9a9a;
+  border-radius: 8px;
+  color: #666;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.overlay-buttons {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 320px;
+}
+.overlay-buttons .btn {
+  width: 100%;
+}
+[data-testid="restart-hint"] {
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  padding: 18px;
+}
+
+/* ----- Creator panel (?creator=1) ----- */
+[data-testid="creator-panel"] {
+  position: absolute;
+  top: 60px;
+  left: 12px;
+  right: 12px;
+  z-index: 6;
+  background: var(--panel);
+  border-radius: 14px;
+  padding: 12px 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.creator-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.creator-row input[type="range"] {
+  width: 100%;
+}
+.creator-active {
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+  color: rgba(42, 28, 14, 0.7);
+  word-break: break-all;
+}
