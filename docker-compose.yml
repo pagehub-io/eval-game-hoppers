@@ -1,0 +1,9 @@
+services:
+  hoppers:
+    build: .
+    container_name: eval-game-hoppers
+    ports:
+      - "8005:8005"
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production

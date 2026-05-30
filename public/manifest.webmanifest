@@ -1,0 +1,18 @@
+{
+  "name": "Hoppers — Kangaroo Crossing",
+  "short_name": "Hoppers",
+  "description": "Single-tap outback hopper game. Cross roads and dry riverbeds as a kangaroo.",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#2a1810",
+  "theme_color": "#2a1810",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

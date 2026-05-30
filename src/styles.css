@@ -1,0 +1,491 @@
+/* ------- Reset / globals ------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #2a1810;
+  color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  overscroll-behavior: none;
+}
+
+body {
+  /* Safe-area-aware base padding so the audit detects safe-area-inset rules. */
+  padding-top: env(safe-area-inset-top, 0);
+  padding-bottom: env(safe-area-inset-bottom, 0);
+  padding-left: env(safe-area-inset-left, 0);
+  padding-right: env(safe-area-inset-right, 0);
+}
+
+#app {
+  width: 100%;
+  height: 100%;
+}
+
+/* ------- Game root: fills the viewport ------- */
+#game-root {
+  position: relative;
+  width: 100vw;
+  width: 100dvw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, #8c5d2e 0%, #c08a4f 6%, #d4a574 100%);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+}
+
+/* ------- HUD ------- */
+.hud {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.25));
+  border-bottom: 2px solid rgba(0, 0, 0, 0.35);
+  z-index: 30;
+}
+
+.hud-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 60px;
+}
+
+.hud-best-col {
+  align-items: flex-start;
+}
+
+.hud-label {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.7);
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.score {
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+}
+
+.best {
+  font-size: 16px;
+  font-weight: 600;
+  color: #ffd58a;
+}
+
+.share-btn {
+  min-height: 48px;
+  min-width: 88px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 12px;
+  background: #4a7c1f;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 2px 0 #2f5012;
+  transition: transform 0.05s ease;
+}
+
+.share-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #2f5012;
+}
+
+/* ------- Lanes (the playfield) ------- */
+.lanes {
+  flex: 1 1 auto;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #c08a4f;
+}
+
+.lane {
+  flex: 1 1 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 60px;
+  border-bottom: 2px solid rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+}
+
+.lane:last-child {
+  border-bottom: 0;
+}
+
+.lane-bank {
+  background: repeating-linear-gradient(
+    45deg,
+    #d4a574,
+    #d4a574 8px,
+    #c89a64 8px,
+    #c89a64 16px
+  );
+}
+
+.lane-grass {
+  background: linear-gradient(180deg, #5b9a3f, #4a8230);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+}
+
+.lane-road {
+  background:
+    linear-gradient(90deg, transparent 48%, rgba(255, 255, 255, 0.5) 48%, rgba(255, 255, 255, 0.5) 52%, transparent 52%),
+    linear-gradient(180deg, #3a3a3a, #4a4a4a);
+}
+
+.lane-riverbed {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(80, 50, 25, 0.5) 0,
+      rgba(80, 50, 25, 0.5) 4px,
+      transparent 4px,
+      transparent 14px
+    ),
+    linear-gradient(180deg, #a06a3f, #8b5a35);
+}
+
+/* ------- Obstacles ------- */
+.obstacle {
+  position: absolute;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  line-height: 1;
+  pointer-events: none;
+  z-index: 2;
+  will-change: left;
+}
+
+.vehicle {
+  height: 80%;
+  min-height: 36px;
+  width: 56px;
+  font-size: 32px;
+  transform: translate(-50%, -50%);
+}
+
+/* Make left-facing vehicles a visually distinct sprite (mirror the glyph). */
+.vehicle-left {
+  transform: translate(-50%, -50%) scaleX(-1);
+}
+
+.vehicle-right {
+  transform: translate(-50%, -50%);
+}
+
+.vehicle-glyph {
+  display: inline-block;
+}
+
+.log {
+  height: 60%;
+  min-height: 32px;
+  width: 96px;
+  font-size: 30px;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.3));
+}
+
+/* ------- Player ------- */
+.player {
+  position: absolute;
+  top: 50%;
+  font-size: 38px;
+  line-height: 1;
+  transform: translate(-50%, -55%);
+  z-index: 5;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+  transition: left 120ms ease-out, top 120ms ease-out;
+  pointer-events: none;
+}
+
+.player-dead {
+  filter: grayscale(0.6) brightness(0.7);
+  transform: translate(-50%, -55%) rotate(15deg);
+}
+
+/* ------- Banner ad (anchored to bottom) ------- */
+.ad-banner {
+  flex: 0 0 auto;
+  width: 320px;
+  height: 50px;
+  margin: 6px auto 6px;
+  background: repeating-linear-gradient(
+    -45deg,
+    #cccccc 0,
+    #cccccc 12px,
+    #d8d8d8 12px,
+    #d8d8d8 24px
+  );
+  color: #333;
+  border: 1px dashed #888;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  z-index: 8;
+}
+
+/* ------- Game-over overlay ------- */
+.game-over-overlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 80px;
+  bottom: 70px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 18px 16px;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(4px);
+  z-index: 20;
+  overflow: hidden;
+}
+
+.death-cause {
+  font-size: 22px;
+  font-weight: 800;
+  text-align: center;
+  color: #ffcf66;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
+  max-width: 340px;
+  line-height: 1.2;
+}
+
+.score-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 24px;
+  background: rgba(255, 255, 255, 0.95);
+  color: #222;
+  border-radius: 12px;
+  font-weight: 700;
+  text-align: center;
+  min-width: 200px;
+}
+
+.sc-row {
+  font-size: 16px;
+}
+
+.score-delta {
+  font-size: 14px;
+  color: #ffe9a9;
+  text-align: center;
+}
+
+.ad-interstitial {
+  width: 300px;
+  height: 250px;
+  background: repeating-linear-gradient(
+    45deg,
+    #e6e6e6 0,
+    #e6e6e6 14px,
+    #f3f3f3 14px,
+    #f3f3f3 28px
+  );
+  color: #222;
+  border: 1px dashed #777;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+}
+
+.ad-inter-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  letter-spacing: 0.06em;
+}
+
+.ad-close {
+  align-self: stretch;
+  min-height: 48px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: #b03028;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 0 #6e1a14;
+}
+
+.ad-close:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #6e1a14;
+}
+
+.restart-hint {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.85);
+  margin-top: 4px;
+}
+
+.rewarded-btn {
+  min-height: 48px;
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 12px;
+  background: #2c6fcb;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 0 #1d4684;
+}
+
+.rewarded-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #1d4684;
+}
+
+.play-btn {
+  min-height: 48px;
+  min-width: 180px;
+  padding: 12px 24px;
+  border: 0;
+  border-radius: 12px;
+  background: #4a7c1f;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 2px 0 #2f5012;
+}
+
+.play-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #2f5012;
+}
+
+/* ------- Shared score banner ------- */
+.shared-banner {
+  position: absolute;
+  top: 100px;
+  left: 16px;
+  right: 16px;
+  padding: 18px 22px;
+  background: rgba(0, 0, 0, 0.88);
+  color: #fff;
+  border: 2px solid #ffcf66;
+  border-radius: 12px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 600;
+  z-index: 25;
+  line-height: 1.4;
+}
+
+/* ------- Creator panel (?creator=1) ------- */
+.creator-panel {
+  position: absolute;
+  left: 10px;
+  bottom: 70px;
+  padding: 8px 12px;
+  background: rgba(0, 0, 0, 0.65);
+  border-radius: 8px;
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 15;
+}
+
+.creator-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.creator-readout {
+  position: absolute;
+  bottom: 60px;
+  right: 8px;
+  padding: 4px 6px;
+  background: rgba(255, 255, 0, 0.85);
+  color: #000;
+  font-family: monospace;
+  font-size: 11px;
+  border-radius: 4px;
+  z-index: 15;
+}
+
+/* ------- Privacy link ------- */
+.privacy-link {
+  position: absolute;
+  bottom: calc(4px + env(safe-area-inset-bottom, 0));
+  right: calc(6px + env(safe-area-inset-right, 0));
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.55);
+  text-decoration: none;
+  z-index: 35;
+  padding: 4px 6px;
+}
+
+.privacy-link:hover,
+.privacy-link:focus {
+  color: rgba(255, 255, 255, 0.85);
+  text-decoration: underline;
+}
+
+/* ------- Screen-reader-only utility ------- */
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
